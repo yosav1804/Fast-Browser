@@ -45,13 +45,17 @@ jobs:
           }
 
       - name: Publish Single-File FastBrowser.exe
-        run: dotnet publish FastBrowser.csproj -c Release -r win-x64 -o publish
+        shell: pwsh
+        run: |
+          dotnet publish FastBrowser.csproj -c Release -r win-x64 --self-contained true -o publish
+          Get-Item .\publish\FastBrowser.exe | Select-Object Name, Length
 
       - name: Build Windows Installer (FastBrowserSetup.exe)
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          Get-Item .\installer_out\FastBrowserSetup.exe | Select-Object Name, Length
 
       - name: Upload Installer & Portable EXE
         uses: actions/upload-artifact@v4
