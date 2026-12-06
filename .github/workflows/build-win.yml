@@ -18,6 +18,82 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Generate FastBrowser icon.ico
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $sizes = @(16, 32, 48, 256)
+          $pngFrames = @{}
+
+          foreach ($s in $sizes) {
+            $bmp = New-Object System.Drawing.Bitmap($s, $s)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+            $g.Clear([System.Drawing.Color]::Transparent)
+
+            $bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 32, 33, 36))
+            $ringPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 138, 180, 248), [Math]::Max(2, $s / 14))
+            $boltBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 251, 188, 4))
+
+            $pad = [Math]::Max(1, $s / 16)
+            $g.FillEllipse($bgBrush, $pad, $pad, $s - ($pad * 2), $s - ($pad * 2))
+            $g.DrawEllipse($ringPen, $pad + 1, $pad + 1, $s - ($pad * 2) - 2, $s - ($pad * 2) - 2)
+
+            $cx = $s / 2.0
+            $cy = $s / 2.0
+            $r = $s * 0.28
+            $pts = [System.Drawing.PointF[]]@(
+              [System.Drawing.PointF]::new($cx + ($r * 0.25), $cy - $r),
+              [System.Drawing.PointF]::new($cx - ($r * 0.55), $cy + ($r * 0.05)),
+              [System.Drawing.PointF]::new($cx - ($r * 0.05), $cy + ($r * 0.05)),
+              [System.Drawing.PointF]::new($cx - ($r * 0.25), $cy + $r),
+              [System.Drawing.PointF]::new($cx + ($r * 0.55), $cy - ($r * 0.05)),
+              [System.Drawing.PointF]::new($cx + ($r * 0.05), $cy - ($r * 0.05))
+            )
+            $g.FillPolygon($boltBrush, $pts)
+
+            $ms = New-Object System.IO.MemoryStream
+            $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+            $pngFrames[$s] = $ms.ToArray()
+
+            $ms.Dispose()
+            $boltBrush.Dispose()
+            $ringPen.Dispose()
+            $bgBrush.Dispose()
+            $g.Dispose()
+            $bmp.Dispose()
+          }
+
+          $fs = [System.IO.File]::Open("icon.ico", [System.IO.FileMode]::Create)
+          $bw = New-Object System.IO.BinaryWriter($fs)
+          $bw.Write([UInt16]0)
+          $bw.Write([UInt16]1)
+          $bw.Write([UInt16]$sizes.Count)
+
+          $offset = 6 + (16 * $sizes.Count)
+          foreach ($s in $sizes) {
+            $data = $pngFrames[$s]
+            $wByte = if ($s -ge 256) { [byte]0 } else { [byte]$s }
+            $hByte = if ($s -ge 256) { [byte]0 } else { [byte]$s }
+            $bw.Write($wByte)
+            $bw.Write($hByte)
+            $bw.Write([byte]0)
+            $bw.Write([byte]0)
+            $bw.Write([UInt16]1)
+            $bw.Write([UInt16]32)
+            $bw.Write([UInt32]$data.Length)
+            $bw.Write([UInt32]$offset)
+            $offset += $data.Length
+          }
+
+          foreach ($s in $sizes) {
+            $bw.Write($pngFrames[$s])
+          }
+
+          $bw.Flush()
+          $bw.Close()
+          $fs.Close()
+
       - name: Restore dependencies
         run: dotnet restore FastBrowser.csproj
 
