@@ -1,0 +1,62 @@
+name: Build FastBrowser Windows Installer & EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Generate icon.ico if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "icon.ico")) {
+            Add-Type -AssemblyName System.Drawing
+            $bmp = New-Object System.Drawing.Bitmap(64, 64)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.SmoothingMode = 'AntiAlias'
+            $g.Clear([System.Drawing.Color]::FromArgb(42, 34, 62))
+            $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(206, 180, 255), 5)
+            $g.DrawEllipse($pen, 6, 6, 52, 52)
+            $brush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 220, 100))
+            $pts = [System.Drawing.Point[]]@(
+              (New-Object System.Drawing.Point(36, 12)),
+              (New-Object System.Drawing.Point(20, 34)),
+              (New-Object System.Drawing.Point(32, 34)),
+              (New-Object System.Drawing.Point(26, 52)),
+              (New-Object System.Drawing.Point(44, 28)),
+              (New-Object System.Drawing.Point(32, 28))
+            )
+            $g.FillPolygon($brush, $pts)
+            $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+            $fs = [System.IO.File]::Create("icon.ico")
+            $icon.Save($fs)
+            $fs.Close()
+          }
+
+      - name: Publish Single-File FastBrowser.exe
+        run: dotnet publish FastBrowser.csproj -c Release -r win-x64 -o publish
+
+      - name: Build Windows Installer (FastBrowserSetup.exe)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+
+      - name: Upload Installer & Portable EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: FastBrowser-Installer-and-EXE
+          path: |
+            installer_out/FastBrowserSetup.exe
+            publish/FastBrowser.exe
