@@ -35,7 +35,7 @@ public class MainForm : Form
     private readonly Panel _findBar;
     private readonly TextBox _findBox;
     private readonly Panel _webContainer;
-    private readonly System.Windows.Forms.Timer _autoSleepTimer;
+    private readonly System.Windows.Forms.Timer? _autoSleepTimer;
     private readonly Button _btnShield;
     private readonly Button _btnVpn;
     private readonly Button _btnSettings;
