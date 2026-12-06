@@ -1086,6 +1086,7 @@ public class MainForm : Form
         }
 
         _activeTab.WebView.CoreWebView2.Navigate(targetUrl);
+    }
     
     private void LoadSettings() { try { if (File.Exists(_settingsFile)) { var d = JsonSerializer.Deserialize<BrowserSettings>(File.ReadAllText(_settingsFile)); if (d != null) _settings = d; } } catch { } UpdateBadges(); }
 private void SaveSettings() { try { File.WriteAllText(_settingsFile, JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true })); } catch { } UpdateBadges(); }
