@@ -1088,26 +1088,25 @@ public class MainForm : Form
         _activeTab.WebView.CoreWebView2.Navigate(targetUrl);
     
     private void LoadSettings() { try { if (File.Exists(_settingsFile)) { var d = JsonSerializer.Deserialize<BrowserSettings>(File.ReadAllText(_settingsFile)); if (d != null) _settings = d; } } catch { } UpdateBadges(); }
-    private void SaveSettings() { try { File.WriteAllText(_settingsFile, JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true })); } catch { } UpdateBadges(); }
-    private void UpdateBadges() { _btnShield.ForeColor = _settings.AdBlockEnabled ? Color.FromArgb(134, 239, 172) : _fgMuted; if (_settings.VpnEnabled && !string.IsNullOrWhiteSpace(_settings.ProxyAddress)) { _btnVpn.BackColor = Color.FromArgb(46, 125, 86); _btnVpn.ForeColor = Color.White; _btnVpn.Text = "VPN ON"; } else { _btnVpn.BackColor = Color.FromArgb(66, 56, 88); _btnVpn.ForeColor = _fgMuted; _btnVpn.Text = "VPN"; } }
-    private void ToggleAdBlockQuick() { _settings.AdBlockEnabled = !_settings.AdBlockEnabled; SaveSettings(); }
-    private void ToggleVpnQuick() { if (!_settings.VpnEnabled && string.IsNullOrWhiteSpace(_settings.ProxyAddress)) { ShowSettingsDialog(); return; } _settings.VpnEnabled = !_settings.VpnEnabled; _sharedEnv = null; SaveSettings(); }
-    private async Task<CoreWebView2Environment> GetWebViewEnvironmentAsync() { string proxy = (_settings.VpnEnabled && !string.IsNullOrWhiteSpace(_settings.ProxyAddress)) ? _settings.ProxyAddress.Trim() : ""; if (_sharedEnv != null && _activeEnvProxy == proxy) return _sharedEnv; var opts = new CoreWebView2EnvironmentOptions(); if (!string.IsNullOrEmpty(proxy)) opts.AdditionalBrowserArguments = $"--proxy-server=\"{proxy}\""; string prof = Path.Combine(AppDataDir, "Profile"); Directory.CreateDirectory(prof); _sharedEnv = await CoreWebView2Environment.CreateAsync(null, prof, opts); _activeEnvProxy = proxy; return _sharedEnv; }
-    private void ShowSettingsDialog() {
-        using var f = new Form { Text = "Настройки FastBrowser", Width = 440, Height = 320, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, BackColor = _bgTop, ForeColor = _fgPrimary };
-        var cAd = new CheckBox { Text = $"Блокировщик рекламы (заблокировано: {_blockedAdsCount})", Left = 18, Top = 18, Width = 390, Checked = _settings.AdBlockEnabled, ForeColor = _fgPrimary };
-        var cSleep = new CheckBox { Text = "Авто-сон неактивных вкладок (5 мин)", Left = 18, Top = 48, Width = 390, Checked = _settings.AutoSleepEnabled, ForeColor = _fgPrimary };
-        var cVpn = new CheckBox { Text = "Включить VPN / Прокси (новые вкладки)", Left = 18, Top = 86, Width = 390, Checked = _settings.VpnEnabled, ForeColor = _accentSoft };
-        var tProxy = new TextBox { Left = 18, Top = 114, Width = 390, Text = _settings.ProxyAddress, BackColor = _bgOmnibox, ForeColor = _fgPrimary, PlaceholderText = "http://ip:port или socks5://ip:port" };
-        var bAuto = new Button { Text = "⚡ Подобрать бесплатный прокси", Left = 18, Top = 148, Width = 390, Height = 30, FlatStyle = FlatStyle.Flat, BackColor = _bgToolbar, ForeColor = _accentSoft };
-        bAuto.Click += async (_, _) => { bAuto.Text = "Поиск..."; try { using var hc = new HttpClient { Timeout = TimeSpan.FromSeconds(7) }; var r = await hc.GetStringAsync("https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=3000&country=all&ssl=yes&anonymity=elite"); var first = r.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(x => x.Contains(':')); if (!string.IsNullOrWhiteSpace(first)) { tProxy.Text = "http://" + first.Trim(); cVpn.Checked = true; bAuto.Text = "✓ Найдено! Нажми Сохранить"; } else bAuto.Text = "Не найдено, введи свой"; } catch { bAuto.Text = "Ошибка сети"; } };
-        var bOk = new Button { Text = "Сохранить", Left = 220, Top = 220, Width = 90, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = _accentSoft, ForeColor = Color.Black };
-        var bNo = new Button { Text = "Отмена", Left = 318, Top = 220, Width = 90, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = _bgToolbar, ForeColor = _fgPrimary };
-        bOk.Click += (_, _) => { _settings.AdBlockEnabled = cAd.Checked; _settings.AutoSleepEnabled = cSleep.Checked; _settings.VpnEnabled = cVpn.Checked; _settings.ProxyAddress = tProxy.Text.Trim(); _sharedEnv = null; SaveSettings(); f.Close(); };
-        bNo.Click += (_, _) => f.Close();
-        f.Controls.AddRange(new Control[] { cAd, cSleep, cVpn, tProxy, bAuto, bOk, bNo });
-        f.ShowDialog(this);
-    }
-
+private void SaveSettings() { try { File.WriteAllText(_settingsFile, JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true })); } catch { } UpdateBadges(); }
+private void UpdateBadges() { _btnShield.ForeColor = _settings.AdBlockEnabled ? Color.FromArgb(134, 239, 172) : _fgMuted; if (_settings.VpnEnabled && !string.IsNullOrWhiteSpace(_settings.ProxyAddress)) { _btnVpn.BackColor = Color.FromArgb(46, 125, 86); _btnVpn.ForeColor = Color.White; _btnVpn.Text = "VPN ON"; } else { _btnVpn.BackColor = Color.FromArgb(66, 56, 88); _btnVpn.ForeColor = _fgMuted; _btnVpn.Text = "VPN"; } }
+private void ToggleAdBlockQuick() { _settings.AdBlockEnabled = !_settings.AdBlockEnabled; SaveSettings(); }
+private void ToggleVpnQuick() { if (!_settings.VpnEnabled && string.IsNullOrWhiteSpace(_settings.ProxyAddress)) { ShowSettingsDialog(); return; } _settings.VpnEnabled = !_settings.VpnEnabled; _sharedEnv = null; SaveSettings(); }
+private async Task<CoreWebView2Environment> GetWebViewEnvironmentAsync() { string proxy = (_settings.VpnEnabled && !string.IsNullOrWhiteSpace(_settings.ProxyAddress)) ? _settings.ProxyAddress.Trim() : ""; if (_sharedEnv != null && _activeEnvProxy == proxy) return _sharedEnv; var opts = new CoreWebView2EnvironmentOptions(); if (!string.IsNullOrEmpty(proxy)) opts.AdditionalBrowserArguments = $"--proxy-server=\"{proxy}\""; string prof = Path.Combine(AppDataDir, "Profile"); Directory.CreateDirectory(prof); _sharedEnv = await CoreWebView2Environment.CreateAsync(null, prof, opts); _activeEnvProxy = proxy; return _sharedEnv; }
+private void ShowSettingsDialog() {
+    using var f = new Form { Text = "Настройки FastBrowser", Width = 440, Height = 320, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, BackColor = _bgTop, ForeColor = _fgPrimary };
+    var cAd = new CheckBox { Text = $"Блокировщик рекламы (заблокировано: {_blockedAdsCount})", Left = 18, Top = 18, Width = 390, Checked = _settings.AdBlockEnabled, ForeColor = _fgPrimary };
+    var cSleep = new CheckBox { Text = "Авто-сон неактивных вкладок (5 мин)", Left = 18, Top = 48, Width = 390, Checked = _settings.AutoSleepEnabled, ForeColor = _fgPrimary };
+    var cVpn = new CheckBox { Text = "Включить VPN / Прокси (новые вкладки)", Left = 18, Top = 86, Width = 390, Checked = _settings.VpnEnabled, ForeColor = _accentSoft };
+    var tProxy = new TextBox { Left = 18, Top = 114, Width = 390, Text = _settings.ProxyAddress, BackColor = _bgOmnibox, ForeColor = _fgPrimary, PlaceholderText = "http://ip:port или socks5://ip:port" };
+    var bAuto = new Button { Text = "⚡ Подобрать бесплатный прокси", Left = 18, Top = 148, Width = 390, Height = 30, FlatStyle = FlatStyle.Flat, BackColor = _bgToolbar, ForeColor = _accentSoft };
+    bAuto.Click += async (_, _) => { bAuto.Text = "Поиск..."; try { using var hc = new HttpClient { Timeout = TimeSpan.FromSeconds(7) }; var r = await hc.GetStringAsync("https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=3000&country=all&ssl=yes&anonymity=elite"); var first = r.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(x => x.Contains(':')); if (!string.IsNullOrWhiteSpace(first)) { tProxy.Text = "http://" + first.Trim(); cVpn.Checked = true; bAuto.Text = "✓ Найдено! Нажми Сохранить"; } else bAuto.Text = "Не найдено, введи свой"; } catch { bAuto.Text = "Ошибка сети"; } };
+    var bOk = new Button { Text = "Сохранить", Left = 220, Top = 220, Width = 90, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = _accentSoft, ForeColor = Color.Black };
+    var bNo = new Button { Text = "Отмена", Left = 318, Top = 220, Width = 90, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = _bgToolbar, ForeColor = _fgPrimary };
+    bOk.Click += (_, _) => { _settings.AdBlockEnabled = cAd.Checked; _settings.AutoSleepEnabled = cSleep.Checked; _settings.VpnEnabled = cVpn.Checked; _settings.ProxyAddress = tProxy.Text.Trim(); _sharedEnv = null; SaveSettings(); f.Close(); };
+    bNo.Click += (_, _) => f.Close();
+    f.Controls.AddRange(new Control[] { cAd, cSleep, cVpn, tProxy, bAuto, bOk, bNo });
+    f.ShowDialog(this);
+}
 }
 }
